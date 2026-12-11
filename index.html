@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="romaneza">
+<title>romaneza</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&display=swap">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { background: radial-gradient(120% 90% at 50% 45%, #2b2b2b 0%, #101010 50%, #000 100%); }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; opacity: 0; transition: opacity 1.4s; }
+  h1 {
+    position: fixed; inset: 0; margin: 0; display: grid; place-items: center;
+    color: #f2f2f2; font: 400 clamp(3rem, 18vw, 16rem) "Alfa Slab One", Rockwell, serif;
+    pointer-events: none;
+  }
+  /* The h1 stays for screen readers and shows if the script fails. */
+  .woven h1 { opacity: 0; }
+  .woven canvas { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { canvas { transition: none; } }
+</style>
+</head>
+<body>
+<canvas aria-hidden="true"></canvas>
+<h1>rmnz.</h1>
+<script>
+const NAME = 'rmnz.';
+const FONT = px => `${px}px "Alfa Slab One", Rockwell, serif`;
+const canvas = document.querySelector('canvas');
+const ctx = canvas.getContext('2d');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pointer = { x: 0, y: 0, on: false };
+let W, H, size, gap, threads = [], ripples = [], light = 0, time = 0;
+
+// Weave: cut the name into vertical threads, each a chain of springy points.
+function weave() {
+  W = innerWidth; H = innerHeight;
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const mask = document.createElement('canvas');
+  mask.width = W; mask.height = H;
+  const m = mask.getContext('2d', { willReadFrequently: true });
+  m.font = FONT(100);
+  let box = m.measureText(NAME);
+  size = Math.min(100 * W * 0.6 / (box.actualBoundingBoxLeft + box.actualBoundingBoxRight), H * 0.28);
+  m.font = FONT(size);
+  box = m.measureText(NAME);
+  const x = (W + box.actualBoundingBoxLeft - box.actualBoundingBoxRight) / 2;
+  const y = (H + box.actualBoundingBoxAscent - box.actualBoundingBoxDescent) / 2;
+  m.fillText(NAME, x, y);
+  const alpha = m.getImageData(0, 0, W, H).data;
+
+  gap = Math.max(2, size / 68);
+  threads = [];
+  for (let cx = gap / 2; cx < W; cx += gap) {
+    let start = -1;
+    for (let cy = 0; cy <= H; cy++) {
+      const ink = cy < H && alpha[(cy * W + Math.floor(cx)) * 4 + 3] > 110;
+      if (ink && start < 0) start = cy;
+      if (!ink && start >= 0) {
+        const len = cy - 1 - start;
+        if (len >= 1) {
+          const n = Math.ceil(len / 5);
+          threads.push(Array.from({ length: n + 1 }, (_, i) =>
+            ({ hx: cx, hy: start + len * i / n, ox: 0, oy: 0, vx: 0, vy: 0 })));
+        }
+        start = -1;
+      }
+    }
+  }
+  console.assert(threads.length > 20, 'weave produced no threads');
+  light = W / 2;
+  draw();
+}
+
+function step() {
+  const reach = Math.max(60, size * 0.42);
+  for (const r of ripples) r.r += Math.max(7, W / 150);
+  ripples = ripples.filter(r => r.r < Math.hypot(W, H));
+
+  for (const thread of threads) for (const p of thread) {
+    if (pointer.on) {
+      const dx = p.hx + p.ox - pointer.x, dy = p.hy + p.oy - pointer.y;
+      const d = Math.hypot(dx, dy);
+      if (d < reach && d > 0.1) {
+        const f = (1 - d / reach) ** 2 * 5;
+        p.vx += dx / d * f; p.vy += dy / d * f * 0.45;
+      }
+    }
+    for (const r of ripples) {
+      const dx = p.hx - r.x, dy = p.hy - r.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const edge = Math.abs(d - r.r);
+      if (edge < 36) {
+        const f = (1 - edge / 36) * r.power;
+        p.vx += dx / d * f; p.vy += dy / d * f;
+      }
+    }
+    p.vx = (p.vx - p.ox * 0.045) * 0.86;
+    p.vy = (p.vy - p.oy * 0.045) * 0.86;
+    p.ox += p.vx; p.oy += p.vy;
+  }
+  light += ((pointer.on ? pointer.x : W / 2) - light) * 0.05;
+  time += 0.006;
+}
+
+// Faint rings widening slowly from the center, behind the name.
+function rings() {
+  const far = Math.hypot(W, H) / 2;
+  ctx.lineWidth = 0.9;
+  for (let i = 0; i < 9; i++) {
+    const k = (i / 9 + time * 0.09) % 1;
+    ctx.strokeStyle = `rgba(255,255,255,${0.12 * Math.sin(k * Math.PI) * (1 - k * 0.6)})`;
+    ctx.beginPath(); ctx.arc(W / 2, H / 2, size * 0.3 + k * far, 0, Math.PI * 2); ctx.stroke();
+  }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  rings();
+  const span = W * 0.45;
+  const silk = ctx.createLinearGradient(light - span, 0, light + span, 0);
+  silk.addColorStop(0, '#6f6f6f');
+  silk.addColorStop(0.5, '#ffffff');
+  silk.addColorStop(1, '#6f6f6f');
+  ctx.strokeStyle = silk;
+  ctx.lineWidth = Math.max(1.3, gap * 0.52);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (const t of threads) {
+    ctx.moveTo(t[0].hx + t[0].ox, t[0].hy + t[0].oy);
+    for (let i = 1; i < t.length; i++) ctx.lineTo(t[i].hx + t[i].ox, t[i].hy + t[i].oy);
+  }
+  ctx.stroke();
+}
+
+const ripple = (x, y, power) => ripples.push({ x, y, power, r: 0 });
+
+function follow(e) { pointer.x = e.clientX; pointer.y = e.clientY; pointer.on = true; }
+
+document.fonts.load(FONT(100), NAME).catch(() => {}).then(() => {
+  weave();
+  document.body.classList.add('woven');
+  addEventListener('resize', weave);
+  if (still) return;
+  canvas.addEventListener('pointermove', follow);
+  canvas.addEventListener('pointerdown', e => { follow(e); ripple(e.clientX, e.clientY, 4); });
+  canvas.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') pointer.on = false; });
+  canvas.addEventListener('pointercancel', () => pointer.on = false);
+  canvas.addEventListener('pointerleave', () => pointer.on = false);
+  setTimeout(() => ripple(0, H / 2, 2.2), 900);
+  requestAnimationFrame(function loop() { step(); draw(); requestAnimationFrame(loop); });
+});
+</script>
+</body>
+</html>
