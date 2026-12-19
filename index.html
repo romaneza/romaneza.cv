@@ -7,7 +7,7 @@
 <meta name="description" content="romaneza">
 <title>romaneza</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Plus+Jakarta+Sans&display=swap">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; }
   body { background: radial-gradient(120% 90% at 50% 45%, #2b2b2b 0%, #101010 50%, #000 100%); }
@@ -21,11 +21,18 @@
   .woven h1 { opacity: 0; }
   .woven canvas { opacity: 1; }
   @media (prefers-reduced-motion: reduce) { canvas { transition: none; } }
+  .ke-works {
+    position: fixed; left: 50%; top: calc(var(--name-top, 38%) - 72px); transform: translateX(-50%);
+    color: #f2f2f2; font: 400 15px "Plus Jakarta Sans", system-ui, sans-serif; text-decoration: none;
+    padding: 12px 28px; border: 1px solid rgba(255,255,255,0.3); border-radius: 99px; transition: background .25s, color .25s;
+  }
+  .ke-works:hover, .ke-works:focus-visible { background: #fff; color: #000; }
 </style>
 </head>
 <body>
 <canvas aria-hidden="true"></canvas>
 <h1>rmnz.</h1>
+<a class="ke-works" href="works.html">works</a>
 <script>
 const NAME = 'rmnz.';
 const FONT = px => `${px}px "Alfa Slab One", Rockwell, serif`;
@@ -53,6 +60,8 @@ function weave() {
   const x = (W + box.actualBoundingBoxLeft - box.actualBoundingBoxRight) / 2;
   const y = (H + box.actualBoundingBoxAscent - box.actualBoundingBoxDescent) / 2;
   m.fillText(NAME, x, y);
+  // The works link sits just above the letters.
+  document.body.style.setProperty('--name-top', `${y - box.actualBoundingBoxAscent}px`);
   const alpha = m.getImageData(0, 0, W, H).data;
 
   gap = Math.max(2, size / 68);

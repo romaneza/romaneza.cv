@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+<title>works romaneza</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Plus+Jakarta+Sans&display=swap">
+<style>
+  html { background: #000; }
+  body { margin: 0; min-height: 100vh; padding: 32px 16px 64px; box-sizing: border-box;
+    background: radial-gradient(120% 90% at 50% 20%, #2b2b2b 0%, #101010 50%, #000 100%); }
+  h1 { margin: 0 0 40px; font: 400 2.5rem "Alfa Slab One", Rockwell, serif; text-align: center; }
+  h1 a { color: #f2f2f2; text-decoration: none; }
+  /* shortcut: crops Instagram's profile embed to its 2 x 3 photo grid (149px header, footer cut off).
+     The embed stays 400px wide and is scaled up, so the crop holds at any size.
+     If Instagram changes that layout, switch to local image files. */
+  main { width: min(960px, 100%, max(320px, (100vh - 250px) * 1.5)); margin: 0 auto; aspect-ratio: 3 / 2; position: relative; overflow: hidden; clip-path: inset(0 0 4px 0); }
+  iframe { position: absolute; top: 0; left: 0; width: 402px; height: 600px; border: 0; transform-origin: 0 0; }
+  p { margin: 28px 0 0; text-align: center; }
+  p a { display: inline-block; color: #f2f2f2; font: 400 15px "Plus Jakarta Sans", system-ui, sans-serif; text-decoration: none;
+    padding: 12px 28px; border: 1px solid rgba(255,255,255,0.3); border-radius: 99px; transition: background .25s, color .25s; }
+  p a:hover, p a:focus-visible { background: #fff; color: #000; }
+  body { isolation: isolate; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas aria-hidden="true"></canvas>
+<h1><a href="./" aria-label="Kembali ke halaman utama">rmnz.</a></h1>
+<main>
+  <iframe src="https://www.instagram.com/romanezaa/embed/" title="6 post Instagram terbaru romanezaa" scrolling="no"></iframe>
+</main>
+<p><a href="https://www.instagram.com/romanezaa/" target="_blank" rel="noopener">Instagram @romanezaa</a></p>
+<script>
+const box = document.querySelector('main'), frame = box.querySelector('iframe');
+new ResizeObserver(() => {
+  frame.style.transform = `scale(${box.clientWidth / 400}) translate(-1px, -149px)`;
+}).observe(box);
+</script>
+<script>
+// Same faint widening rings as the landing page.
+const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W, H, time = 0;
+function rings() {
+  const far = Math.hypot(W, H) / 2;
+  ctx.clearRect(0, 0, W, H);
+  ctx.lineWidth = 0.9;
+  for (let i = 0; i < 9; i++) {
+    const k = (i / 9 + time * 0.09) % 1;
+    ctx.strokeStyle = `rgba(255,255,255,${0.12 * Math.sin(k * Math.PI) * (1 - k * 0.6)})`;
+    ctx.beginPath(); ctx.arc(W / 2, H / 2, 60 + k * far, 0, Math.PI * 2); ctx.stroke();
+  }
+}
+function size() {
+  W = innerWidth; H = innerHeight;
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  rings();
+}
+size();
+addEventListener('resize', size);
+if (!still) requestAnimationFrame(function loop() { time += 0.006; rings(); requestAnimationFrame(loop); });
+</script>
+</body>
+</html>
